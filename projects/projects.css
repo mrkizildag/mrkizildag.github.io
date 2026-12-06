@@ -1,0 +1,264 @@
+/* Shared by the projects list and each project page. Same tokens as the
+   home page; these pages scroll, so the spacing unit is a fixed 8px. */
+:root {
+  color-scheme: light dark;
+
+  --ground: #e7eaed;
+  --name: #1e2125;
+  --body: #3b4149;
+  --muted: #697381;
+  --underline: #8c95a1;
+  --hairline: #c6ccd2;
+  --code: #dde1e5;
+  --hover: #dfe3e7;
+
+  --mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas,
+    "DejaVu Sans Mono", monospace;
+  --u: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #121a26;
+    --name: #e6ecf4;
+    --body: #bcc7d6;
+    --muted: #7a889e;
+    --underline: #66758d;
+    --hairline: #253144;
+    --code: #192332;
+    --hover: #172131;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ground: #121a26;
+  --name: #e6ecf4;
+  --body: #bcc7d6;
+  --muted: #7a889e;
+  --underline: #66758d;
+  --hairline: #253144;
+  --code: #192332;
+  --hover: #172131;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: calc(var(--u) * 6) clamp(1rem, 3.5vw, 3rem);
+  background: var(--ground);
+  color: var(--body);
+  font-family: var(--mono);
+  font-size: clamp(0.8rem, 0.7rem + 0.4vw, 0.95rem);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  max-width: 72ch;
+  margin: 0 auto;
+}
+
+a {
+  color: var(--name);
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--underline);
+}
+
+a:hover {
+  text-decoration-color: var(--body);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--name);
+  outline-offset: 3px;
+}
+
+.back {
+  color: var(--body);
+}
+
+h1 {
+  margin: calc(var(--u) * 3) 0 0;
+  font-size: 1.375em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--name);
+}
+
+.rule {
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  margin: calc(var(--u) * 3) 0;
+}
+
+.meta {
+  color: var(--muted);
+}
+
+.description {
+  margin: calc(var(--u) * 0.5) 0 0;
+}
+
+/* ---- list: each row is one link to the project's page ---- */
+
+/* The list draws its own top rule so the first row sits the same distance
+   below it as every other row sits below its divider. */
+.projects {
+  margin: calc(var(--u) * 3) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--hairline);
+}
+
+.projects li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.project {
+  display: block;
+  padding: calc(var(--u) * 2) calc(var(--u) * 1.5);
+  margin-inline: calc(var(--u) * -1.5);
+  color: var(--body);
+  text-decoration: none;
+  border-radius: 2px;
+  transition: background-color 120ms ease;
+}
+
+.project:hover {
+  background: var(--hover);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: calc(var(--u) * 2);
+}
+
+.heading .name {
+  font-weight: 700;
+  color: var(--name);
+}
+
+/* ---- project page ---- */
+
+.links {
+  margin: calc(var(--u) * 1.5) 0 0;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+/* ---- rendered README ---- */
+
+.readme {
+  overflow-wrap: anywhere;
+}
+
+.readme article > :first-child,
+.readme article > .markdown-heading:first-child {
+  margin-top: 0;
+}
+
+.readme h1,
+.readme h2,
+.readme h3,
+.readme h4 {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 700;
+  color: var(--name);
+}
+
+.readme h1 {
+  font-size: 1.15em;
+}
+
+.readme .markdown-heading {
+  margin: calc(var(--u) * 3) 0 calc(var(--u) * 1);
+}
+
+.readme .anchor {
+  display: none;
+}
+
+.readme p,
+.readme ul,
+.readme ol,
+.readme pre,
+.readme table,
+.readme blockquote,
+.readme .highlight {
+  margin: 0 0 calc(var(--u) * 1.5);
+}
+
+.readme .highlight pre {
+  margin: 0;
+}
+
+.readme ul,
+.readme ol {
+  padding-left: calc(var(--u) * 3);
+}
+
+.readme code {
+  font-family: var(--mono);
+  background: var(--code);
+  padding: 0 0.25em;
+  border-radius: 2px;
+}
+
+.readme pre {
+  background: var(--code);
+  padding: calc(var(--u) * 1.5);
+  overflow-x: auto;
+  border-radius: 2px;
+}
+
+.readme pre code {
+  padding: 0;
+  background: none;
+}
+
+.readme img {
+  max-width: 100%;
+  height: auto;
+}
+
+.readme table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.readme th,
+.readme td {
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1);
+  border: 1px solid var(--hairline);
+  text-align: left;
+}
+
+.readme blockquote {
+  padding-left: calc(var(--u) * 1.5);
+  border-left: 2px solid var(--hairline);
+  color: var(--muted);
+}
+
+.readme hr {
+  border: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
