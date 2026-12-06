@@ -20,6 +20,8 @@ async function findPages(dir) {
     entries.map((entry) => {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) return SKIPPED_DIRS.has(entry.name) ? [] : findPages(path);
+      // Search Console verification files must stay byte-for-byte as Google issued them.
+      if (/^google[0-9a-f]+\.html$/.test(entry.name)) return [];
       return entry.name.endsWith(".html") ? [path] : [];
     }),
   );
