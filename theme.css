@@ -1,0 +1,54 @@
+/* The theme toggle from /theme.js. Colours come from currentColor so it fits
+   any page's palette; fixed to the corner so it costs the layout nothing. */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+.theme {
+  position: fixed;
+  top: calc(var(--u, 8px) * 2);
+  right: calc(var(--u, 8px) * 2);
+  z-index: 1;
+  appearance: none;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.8;
+  line-height: 0;
+  padding: calc(var(--u, 8px) * 1);
+  cursor: pointer;
+  transition: border-color 120ms ease, opacity 120ms ease;
+}
+
+.theme svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.theme[data-showing="dark"] .sun,
+.theme[data-showing="light"] .moon {
+  display: none;
+}
+
+.theme:hover {
+  opacity: 1;
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.theme:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme {
+    transition-duration: 0.01ms;
+  }
+}

@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: ['main']
+  # Rebuild daily so the projects page picks up README changes in other repos.
+  schedule:
+    - cron: '0 5 * * *'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +27,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check every page has the theme toggle
+        run: node scripts/check-pages.mjs
+
       # Copy everything at the repo root except scaffolding and scratch, so a
       # new file (robots.txt, a sitemap, a Search Console verification page)
       # ships automatically instead of being silently dropped by a name list.
@@ -36,8 +42,15 @@ jobs:
             --exclude '_site' \
             --exclude 'variants' \
             --exclude 'README.md' \
+            --exclude 'scripts' \
+            --exclude 'projects/project.html' \
             ./ _site/
           echo "--- shipping ---" && ls -la _site/
+
+      - name: Build projects page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/build-projects.mjs projects _site/projects
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

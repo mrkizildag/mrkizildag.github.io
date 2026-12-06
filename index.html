@@ -89,12 +89,12 @@
          over a dark system setting. */
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme="light"]) {
-          --ground: #16191c;
-          --name: #e9ecef;
-          --body: #c2c9d1;
-          --muted: #7e8894;
-          --underline: #6c7683;
-          --hairline: #2b3036;
+          --ground: #121a26;
+          --name: #e6ecf4;
+          --body: #bcc7d6;
+          --muted: #7a889e;
+          --underline: #66758d;
+          --hairline: #253144;
         }
 
         /* The studio backdrop is far lighter than the dark ground and glares,
@@ -105,12 +105,12 @@
       }
 
       :root[data-theme="dark"] {
-        --ground: #16191c;
-        --name: #e9ecef;
-        --body: #c2c9d1;
-        --muted: #7e8894;
-        --underline: #6c7683;
-        --hairline: #2b3036;
+        --ground: #121a26;
+        --name: #e6ecf4;
+        --body: #bcc7d6;
+        --muted: #7a889e;
+        --underline: #66758d;
+        --hairline: #253144;
       }
 
       :root[data-theme="dark"] .portrait {
@@ -235,6 +235,16 @@
         border-top: 1px solid var(--hairline);
       }
 
+      /* The rules around the list act as its outer dividers, so they sit as
+         close to the first and last item as the dividers between items do. */
+      .rule:has(+ ul) {
+        margin-bottom: calc(var(--u) * 1);
+      }
+
+      ul + .rule {
+        margin-top: calc(var(--u) * 1);
+      }
+
       /* ---- contact row ---- */
 
       .contact {
@@ -296,47 +306,6 @@
         }
       }
 
-      /* ---- theme toggle ----
-         Fixed to the viewport corner so it costs the layout no height and
-         cannot affect the no-scroll fit. */
-
-      .theme {
-        position: fixed;
-        top: calc(var(--u) * 2);
-        right: calc(var(--u) * 2);
-        z-index: 1;
-        appearance: none;
-        border: 1px solid var(--hairline);
-        border-radius: 2px;
-        background: transparent;
-        color: var(--body);
-        line-height: 0;
-        padding: calc(var(--u) * 1);
-        cursor: pointer;
-        transition: border-color 120ms ease, color 120ms ease;
-      }
-
-      .theme svg {
-        display: block;
-        width: 16px;
-        height: 16px;
-      }
-
-      .theme[data-showing="dark"] .sun,
-      .theme[data-showing="light"] .moon {
-        display: none;
-      }
-
-      .theme:hover {
-        color: var(--name);
-        border-color: var(--underline);
-      }
-
-      .theme:focus-visible {
-        outline: 2px solid var(--name);
-        outline-offset: 2px;
-      }
-
       @media (prefers-reduced-motion: reduce) {
         * {
           transition-duration: 0.01ms !important;
@@ -344,21 +313,11 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="/theme.css" />
+    <script src="/theme.js"></script>
   </head>
 
   <body>
-    <!-- Hidden until the script runs: without JS it would be a dead control,
-         and its icon is only correct once the scheme is known. -->
-    <button class="theme" type="button" hidden>
-      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-      </svg>
-      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-      </svg>
-    </button>
-
     <main>
       <header>
         <div class="namebox">
@@ -395,12 +354,13 @@
       <ul>
         <li>Applied AI in software systems</li>
         <li>Internal tooling and project management</li>
-        <li>Agent-assisted personal infrastructure</li>
+        <li>Access control for personal AI assistants</li>
       </ul>
 
       <hr class="rule" />
 
       <nav class="contact">
+        <a href="/projects/">Projects</a>
         <a href="https://github.com/mrkizildag">GitHub</a>
         <a href="https://www.linkedin.com/in/metereiskizildag/">LinkedIn</a>
         <a href="/cv.pdf">CV</a>
@@ -408,61 +368,5 @@
       </nav>
     </main>
 
-    <script>
-      // Light/dark toggle.
-      //
-      // With nothing stored, `mode` stays null: no data-theme is set, so the
-      // prefers-color-scheme media query governs and the page follows the OS
-      // — including a change made while the page is open. The first manual
-      // click pins a choice and the system stops governing from then on.
-      //
-      // The icon shows the theme currently showing, not the one it switches
-      // to, so on a light system it shows the sun before any interaction.
-      (function () {
-        var root = document.documentElement;
-        var button = document.querySelector(".theme");
-        var query = window.matchMedia("(prefers-color-scheme: dark)");
-        var mode = null;
-
-        try {
-          var stored = localStorage.getItem("theme");
-          if (stored === "light" || stored === "dark") mode = stored;
-        } catch (e) {
-          // Private windows and blocked site data throw on access.
-        }
-
-        function isDark() {
-          return mode ? mode === "dark" : query.matches;
-        }
-
-        function apply() {
-          if (mode) root.setAttribute("data-theme", mode);
-          var dark = isDark();
-          button.hidden = false;
-          button.dataset.showing = dark ? "dark" : "light";
-          button.setAttribute(
-            "aria-label",
-            dark ? "Dark theme. Switch to light." : "Light theme. Switch to dark."
-          );
-        }
-
-        apply();
-
-        button.addEventListener("click", function () {
-          mode = isDark() ? "light" : "dark";
-          try {
-            localStorage.setItem("theme", mode);
-          } catch (e) {
-            // Not persisting is fine; the toggle still works this visit.
-          }
-          apply();
-        });
-
-        // Only fires while no manual choice has been made.
-        query.addEventListener("change", function () {
-          if (!mode) apply();
-        });
-      })();
-    </script>
   </body>
 </html>

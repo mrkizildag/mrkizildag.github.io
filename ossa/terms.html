@@ -19,12 +19,19 @@
       }
 
       @media (prefers-color-scheme: dark) {
-        :root {
+        :root:not([data-theme="light"]) {
           --paper: #121b18;
           --ink: #dfe5dd;
           --ink-soft: #94a49b;
           --accent: #91b4ea;
         }
+      }
+
+      :root[data-theme="dark"] {
+        --paper: #121b18;
+        --ink: #dfe5dd;
+        --ink-soft: #94a49b;
+        --accent: #91b4ea;
       }
 
       body {
@@ -70,6 +77,8 @@
       nav { margin-bottom: 2.5rem; display: flex; gap: 1.25rem; flex-wrap: wrap; }
       li { color: var(--ink-soft); max-width: 34em; }
     </style>
+    <link rel="stylesheet" href="/theme.css" />
+    <script src="/theme.js"></script>
   </head>
   <body>
     <main>
