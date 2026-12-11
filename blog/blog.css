@@ -1,0 +1,49 @@
+/* Blog list and posts. Colour tokens and base type come from
+   /projects/projects.css, which every blog page loads first. */
+
+.posts {
+  margin: calc(var(--u) * 3) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--hairline);
+}
+
+.posts li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.post-date {
+  margin: calc(var(--u) * 1) 0 0;
+  color: var(--muted);
+}
+
+.post p {
+  margin: 0 0 calc(var(--u) * 2);
+}
+
+.post h2 {
+  margin: calc(var(--u) * 5) 0 calc(var(--u) * 1.5);
+  font-size: 1em;
+  font-weight: 700;
+  color: var(--name);
+}
+
+.post figure {
+  margin: calc(var(--u) * 3) 0;
+}
+
+.post figure img {
+  display: block;
+  margin-inline: auto;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+}
+
+.post figcaption {
+  margin-top: calc(var(--u) * 1);
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9em;
+}

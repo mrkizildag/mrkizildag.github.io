@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My first open source contribution, written by an agent — Mete Reis Kizildag</title>
+    <meta
+      name="description"
+      content="I let Claude pick a Hermes issue, fix it and get it upstream without reading a line of the code. The code took a day. The rest was waiting for a maintainer."
+    />
+    <meta name="author" content="Mete Reis Kizildag" />
+    <link rel="canonical" href="https://mrkizildag.github.io/blog/first-open-source-contribution/" />
+    <link rel="icon" href="/favicon.svg" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="My first open source contribution, written by an agent" />
+    <meta property="og:url" content="https://mrkizildag.github.io/blog/first-open-source-contribution/" />
+    <meta property="og:site_name" content="Mete Reis Kizildag" />
+    <link rel="stylesheet" href="/projects/projects.css" />
+    <link rel="stylesheet" href="/blog/blog.css" />
+    <link rel="stylesheet" href="/theme.css" />
+    <script src="/theme.js"></script>
+  </head>
+
+  <body>
+    <main>
+      <a class="back" href="/blog/">&larr; Blog</a>
+
+      <article class="post">
+        <h1>My first open source contribution, written by an agent</h1>
+        <p class="post-date"><time datetime="2026-12-11">Dec 11, 2026</time></p>
+
+        <hr class="rule" />
+
+        <p>
+          I&rsquo;ve been trying to get faster at programming by seeing how far I can push
+          autonomous agents. How much can you hand off before it falls apart? At the time I was
+          setting up my own <a href="https://github.com/NousResearch/hermes-agent">Hermes</a> agent and kept running into small bugs. So the experiment kind
+          of designed itself. Instead of fixing a Hermes bug myself, I&rsquo;d let Claude do all
+          of it, from picking the issue to getting the fix upstream, and see where it broke.
+        </p>
+
+        <h2>How it went</h2>
+
+        <p>
+          I opened a chat and asked Claude to find a good first issue on the Hermes repo. It went
+          through the open issues, compared a few, checked which ones someone was already working
+          on, and picked two. Then it wrote a brief and started a new thread in <a href="https://github.com/pingdotgg/t3code">T3 Code</a> to do the
+          work. That thread is where everything happened, and I didn&rsquo;t touch anything in it.
+          I didn&rsquo;t read the code, open the repo, or run a single test.
+        </p>
+
+        <figure>
+          <img
+            src="t3-thread.png"
+            width="506"
+            height="196"
+            alt="A T3 Code thread titled 'hermes-agent: fix #156886 and…', waiting for 5 hours 4 minutes, linked to pull request 157765."
+            loading="lazy"
+          />
+          <figcaption>The T3 Code thread that did the work.</figcaption>
+        </figure>
+
+        <p>
+          One of the two issues turned out to have a fix in review already, so that one got
+          dropped. The other was small but real. Hermes removes secrets from the environment before
+          it starts child processes. For the dashboard login it removed the password but left the
+          username behind. So any child process that loaded the login plugin saw a username with
+          no password and printed a warning about a half-configured login. Nothing was actually
+          broken, but everyone with a dashboard login got a confusing warning.
+        </p>
+
+        <p>
+          The agent first reproduced the bug on the latest code, so it knew the bug was real. Then
+          it fixed it in the one place every child process goes through, instead of patching a
+          single spot. It wrote a test that starts a real child process and checks the warning is
+          gone, and made sure that test failed on the old code. Then two separate agents reviewed
+          the change: one checked it against the plan, and the other tried to prove it was wrong.
+          After that it opened the
+          <a href="https://github.com/NousResearch/hermes-agent/pull/157765">pull request</a>,
+          filled in the project&rsquo;s template, and pinged two maintainers who had worked on
+          those files.
+        </p>
+
+        <p>All of that took about a day.</p>
+
+        <h2>Then nothing happened</h2>
+
+        <p>That&rsquo;s where the agent&rsquo;s speed stopped mattering.</p>
+
+        <p>
+          CI never ran. On GitHub, when a first-time contributor opens a pull request from a fork,
+          the checks wait until a maintainer approves them, and nobody did. No reviews came in
+          either. A week later the main branch had moved on and the PR needed updating, so the
+          agent rebased it, re-ran the tests and pushed again.
+        </p>
+
+        <figure>
+          <img
+            src="ci-expired.png"
+            width="2000"
+            height="1247"
+            alt="A GitHub Actions run for the pull request with status Failure after 12 days, annotated: This workflow run required approval but was not approved before it expired."
+            loading="lazy"
+          />
+          <figcaption>
+            Twelve days in the queue, then the run expired without anyone approving it.
+          </figcaption>
+        </figure>
+
+        <p>
+          At some point I asked it whether this project even accepts outside contributions, and
+          whether I&rsquo;d need a bigger change for anyone to notice. It went through the
+          repo&rsquo;s history and came back with an answer I didn&rsquo;t expect. The maintainers
+          mostly don&rsquo;t merge outside pull requests. They &ldquo;salvage&rdquo; them instead:
+          they copy your commits into their own branch, keep you as the author, and close your PR.
+          It&rsquo;s slow, and there&rsquo;s a long queue.
+        </p>
+
+        <p>
+          That&rsquo;s exactly what happened. A maintainer commented that my PR had been salvaged
+          into a <a href="https://github.com/NousResearch/hermes-agent/pull/162153">bigger one</a>
+          together with another contributor&rsquo;s fix, authorship kept. About three weeks after
+          I opened the PR, both my commits, the fix and the test, were on main with my name on
+          them. I actually noticed before the agent did. It checked, confirmed the commits were
+          there, and closed my PR with a note pointing to them.
+        </p>
+
+        <figure>
+          <img
+            src="commits-on-main.png"
+            width="2000"
+            height="701"
+            alt="The hermes-agent commit history on main, filtered to mrkizildag: two commits on Dec 9, 2026, the test and the fix, both authored by mrkizildag and committed by c2h5oh."
+            loading="lazy"
+          />
+          <figcaption>
+            Both commits on main:
+            <a href="https://github.com/NousResearch/hermes-agent/commit/f2556c68fb">the fix</a>
+            and
+            <a href="https://github.com/NousResearch/hermes-agent/commit/84c24611d1">the test</a>.
+          </figcaption>
+        </figure>
+
+        <p>
+          So my first open source contribution is real and it&rsquo;s in the project. I never
+          wrote or read a line of it.
+        </p>
+
+        <h2>How fast this changed</h2>
+
+        <p>What gets me most is how short the gap is between this and how I used to work.</p>
+
+        <p>Three years ago I was writing all my code by hand.</p>
+
+        <p>
+          A year and a half ago I was building a mobile app by copying code out of a chat window,
+          pasting it into my editor, hoping it worked, and fixing it by hand when it didn&rsquo;t.
+          Claude Code existed, but it wasn&rsquo;t mainstream yet and I didn&rsquo;t know about
+          it. GitHub Copilot was the main tool, if you had the limits for it.
+        </p>
+
+        <p>
+          Then Lovable got huge, and suddenly you could build real apps by describing them. Then I
+          found Claude Code, and it was better again. When Opus 4.6 came out early this year, it
+          was a game changer.
+        </p>
+
+        <p>
+          So in three years I went from writing code, to AI helping me write it, to agents writing
+          it on their own while I do something else.
+        </p>
+
+        <p>
+          Three years ago, a first contribution like this would have meant weeks of reading
+          someone else&rsquo;s code before I dared to change anything. This time the code took a
+          day, and the rest was waiting for a maintainer. Writing the code isn&rsquo;t the slow
+          part anymore.
+        </p>
+      </article>
+    </main>
+  </body>
+</html>
