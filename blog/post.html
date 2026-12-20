@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}} — Mete Reis Kizildag</title>
+    <meta name="description" content="{{description}}" />
+    <meta name="author" content="Mete Reis Kizildag" />
+    <link rel="canonical" href="https://mrkizildag.github.io/blog/{{slug}}/" />
+    <link rel="icon" href="/favicon.svg" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="{{title}}" />
+    <meta property="og:url" content="https://mrkizildag.github.io/blog/{{slug}}/" />
+    <meta property="og:site_name" content="Mete Reis Kizildag" />
+    <link rel="stylesheet" href="/projects/projects.css" />
+    <link rel="stylesheet" href="/blog/blog.css" />
+    <link rel="stylesheet" href="/theme.css" />
+    <script src="/theme.js"></script>
+  </head>
+
+  <body>
+    <main>
+      <a class="back" href="/blog/">&larr; Blog</a>
+
+      <article class="post">
+        <h1>{{title}}</h1>
+        <p class="post-date"><time datetime="{{date}}">{{dateLabel}}</time></p>
+
+        <hr class="rule" />
+
+        {{body}}
+      </article>
+    </main>
+  </body>
+</html>

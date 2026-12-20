@@ -30,6 +30,9 @@ jobs:
       - name: Check every page has the theme toggle
         run: node scripts/check-pages.mjs
 
+      - name: Test the blog renderer
+        run: node --test scripts/markdown.test.mjs
+
       # Copy everything at the repo root except scaffolding and scratch, so a
       # new file (robots.txt, a sitemap, a Search Console verification page)
       # ships automatically instead of being silently dropped by a name list.
@@ -44,6 +47,8 @@ jobs:
             --exclude 'README.md' \
             --exclude 'scripts' \
             --exclude 'projects/project.html' \
+            --exclude 'blog/post.html' \
+            --exclude 'blog/posts/*.md' \
             ./ _site/
           echo "--- shipping ---" && ls -la _site/
 
@@ -51,6 +56,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/build-projects.mjs projects _site/projects
+
+      - name: Build blog
+        run: node scripts/build-blog.mjs . _site
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

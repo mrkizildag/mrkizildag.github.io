@@ -5,6 +5,7 @@
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { escapeHtml, fill } from "./html.mjs";
 
 const OWNER = "mrkizildag";
 const HIDDEN = new Set(["mrkizildag.github.io", "heimdall-oauth"]);
@@ -29,22 +30,6 @@ async function github(path, accept = "application/vnd.github+json") {
     throw new Error(`GET ${path}: ${response.status} ${await response.text()}`);
   }
   return accept.includes("html") ? response.text() : response.json();
-}
-
-function escapeHtml(text) {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-// Values are inserted as given; callers escape anything that isn't trusted HTML.
-function fill(template, values) {
-  return template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
-    if (!(key in values)) throw new Error(`template needs {{${key}}}`);
-    return values[key];
-  });
 }
 
 // GitHub renders README links relative to the repo; on this site they would
