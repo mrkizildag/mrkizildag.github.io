@@ -17,8 +17,13 @@
   color: var(--muted);
 }
 
-.post p {
+.post p,
+.post ul {
   margin: 0 0 calc(var(--u) * 2);
+}
+
+.post ul {
+  padding-left: 1.25em;
 }
 
 .post h2 {
