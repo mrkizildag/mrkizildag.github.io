@@ -18,15 +18,55 @@
 }
 
 .post p,
-.post ul {
+.post ul,
+.post ol,
+.post pre,
+.post blockquote {
   margin: 0 0 calc(var(--u) * 2);
 }
 
-.post ul {
+.post ul,
+.post ol {
   padding-left: 1.25em;
 }
 
-.post h2 {
+/* Justified like the home page; monospace has one advance width, so hyphenation
+   keeps the word gaps small. */
+.post p {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+.post code {
+  background: var(--code);
+  padding: 0 0.25em;
+  border-radius: 2px;
+}
+
+.post pre {
+  background: var(--code);
+  padding: calc(var(--u) * 1.5);
+  overflow-x: auto;
+  border-radius: 2px;
+}
+
+.post pre code {
+  padding: 0;
+  background: none;
+}
+
+.post blockquote {
+  padding-left: calc(var(--u) * 1.5);
+  border-left: 2px solid var(--hairline);
+  color: var(--muted);
+}
+
+.post h2,
+.post h3,
+.post h4,
+.post h5,
+.post h6 {
   margin: calc(var(--u) * 5) 0 calc(var(--u) * 1.5);
   font-size: 1em;
   font-weight: 700;
