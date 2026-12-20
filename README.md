@@ -37,11 +37,15 @@ description: One sentence for the blog list and search results.
 ---
 ```
 
-The list is sorted by `date`, newest first. The body supports `##`/`###`
-headings, paragraphs, `-` and `1.` lists, `**bold**`, `*italic*`, `` `code` ``,
-fenced code blocks, `>` quotes and `[links](https://…)`. An image goes on its own
-line, its path relative to `blog/posts/`, with an optional caption as its title:
-`![Alt text](my-post/photo.png "Caption")`. Raw HTML is shown as text.
+The list is sorted by `date`, newest first. Line breaks inside a paragraph
+don't matter; a blank line starts a new one. The body supports `##`/`###`
+headings, `-` and `1.` lists (indent a line to continue an item; no nested
+lists), `**bold**`, `*italic*`, `` `code` ``, fenced code blocks, `>` quotes,
+`[links](https://…)`, and `[links](other-post.md)` to other posts. An image goes
+on its own line, its path relative to `blog/posts/` with spaces written as `%20`,
+and an optional caption as its title: `![Alt text](my-post/photo.png "Caption")`.
+Raw HTML is shown as text. Anything the build can't place fails the deploy with
+the file name and the reason.
 
 To see the blog built locally:
 

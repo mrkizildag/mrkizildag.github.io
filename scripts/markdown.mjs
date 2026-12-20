@@ -7,21 +7,22 @@ const HEADER_FIELDS = ["title", "date", "description"];
 
 // A post is a `---` header of `key: value` lines, then the Markdown body.
 export function parsePost(source, file) {
-  const text = source.replaceAll("\r\n", "\n");
-  const header = /^---\n([\s\S]*?)\n---\n/.exec(text);
+  const text = source.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n");
+  const header = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(text);
   if (!header) throw new Error(`${file}: must start with a --- header block`);
 
   const fields = {};
   for (const line of header[1].split("\n")) {
+    if (line.trim() === "") continue;
     const field = /^(\w+):\s*(.*)$/.exec(line);
     if (!field) throw new Error(`${file}: header line "${line}" is not "key: value"`);
-    fields[field[1]] = field[2].trim();
+    fields[field[1]] = unquote(field[2].trim());
   }
   for (const key of HEADER_FIELDS) {
     if (!fields[key]) throw new Error(`${file}: header needs "${key}:"`);
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.date) || Number.isNaN(Date.parse(fields.date))) {
-    throw new Error(`${file}: date "${fields.date}" is not YYYY-MM-DD`);
+  if (!isCalendarDate(fields.date)) {
+    throw new Error(`${file}: date "${fields.date}" is not a real YYYY-MM-DD date`);
   }
 
   return {
@@ -32,7 +33,25 @@ export function parsePost(source, file) {
   };
 }
 
-// `resolveImage(src)` returns { src, width?, height? } for an image's path as written.
+function unquote(value) {
+  const quoted = /^(["'])(.*)\1$/.exec(value);
+  return quoted ? quoted[2] : value;
+}
+
+// Date.parse accepts 2026-02-31 and rolls it over, so compare the round trip.
+function isCalendarDate(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
+
+const HEADING = /^(#{1,6})\s+(.*)$/;
+const BULLET = /^[-*]\s+/;
+const NUMBER = /^(\d+)\.\s+/;
+const IMAGE = /^!\[([^\]]*)\]\((\S+?)(?:\s+"(.*)")?\)$/;
+const LINK = /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
+
+// `resolveImage(path)` returns { src, width?, height? } for an image's path as written.
 export function renderMarkdown(markdown, { resolveImage }) {
   const lines = markdown.replaceAll("\r\n", "\n").split("\n");
   const blocks = [];
@@ -40,6 +59,7 @@ export function renderMarkdown(markdown, { resolveImage }) {
 
   while (i < lines.length) {
     const line = lines[i];
+    const image = IMAGE.exec(line.trim());
     if (line.trim() === "") {
       i++;
     } else if (line.startsWith("```")) {
@@ -47,58 +67,83 @@ export function renderMarkdown(markdown, { resolveImage }) {
       if (end === -1) throw new Error(`line ${i + 1}: code block is never closed with \`\`\``);
       blocks.push(`<pre><code>${escapeHtml(lines.slice(i + 1, end).join("\n"))}</code></pre>`);
       i = end + 1;
-    } else if (isHeading(line)) {
+    } else if (HEADING.test(line)) {
       blocks.push(renderHeading(line, i + 1));
       i++;
+    } else if (image) {
+      blocks.push(renderFigure(image, resolveImage));
+      i++;
+    } else if (BULLET.test(line) || NUMBER.test(line)) {
+      const marker = BULLET.test(line) ? BULLET : NUMBER;
+      const end = listEnd(lines, i, marker);
+      blocks.push(renderList(lines.slice(i, end), marker));
+      i = end;
+    } else if (line.startsWith(">")) {
+      let end = i + 1;
+      while (end < lines.length && lines[end].startsWith(">")) end++;
+      const quote = lines.slice(i, end).map((l) => l.replace(/^>\s?/, "")).join("\n");
+      blocks.push(`<blockquote><p>${renderInline(quote)}</p></blockquote>`);
+      i = end;
     } else {
-      const block = [];
-      while (i < lines.length && lines[i].trim() !== "" && !lines[i].startsWith("```") && !isHeading(lines[i])) {
-        block.push(lines[i]);
-        i++;
-      }
-      blocks.push(renderBlock(block, resolveImage));
+      let end = i + 1;
+      while (end < lines.length && lines[end].trim() !== "" && !interruptsParagraph(lines[end])) end++;
+      blocks.push(`<p>${renderInline(lines.slice(i, end).join("\n"))}</p>`);
+      i = end;
     }
   }
   return blocks.join("\n\n");
 }
 
-function isHeading(line) {
-  return /^#{1,6}\s/.test(line);
+// Only `1.` starts a numbered list mid-paragraph, so a hard-wrapped line that
+// happens to begin with "2026. " stays prose (the CommonMark rule).
+function interruptsParagraph(line) {
+  return (
+    line.startsWith("```") ||
+    line.startsWith(">") ||
+    HEADING.test(line) ||
+    BULLET.test(line) ||
+    /^1\.\s/.test(line) ||
+    IMAGE.test(line.trim())
+  );
 }
 
 function renderHeading(line, lineNumber) {
-  const [, hashes, text] = /^(#{1,6})\s+(.*)$/.exec(line);
+  const [, hashes, text] = HEADING.exec(line);
   if (hashes.length === 1) {
     throw new Error(`line ${lineNumber}: "# " is the post's title; start sections with "## "`);
   }
   return `<h${hashes.length}>${renderInline(text)}</h${hashes.length}>`;
 }
 
-const BULLET = /^[-*]\s+/;
-const NUMBER = /^\d+\.\s+/;
-const IMAGE = /^!\[([^\]]*)\]\((\S+?)(?:\s+"(.*)")?\)$/;
-
-function renderBlock(lines, resolveImage) {
-  const image = lines.length === 1 && IMAGE.exec(lines[0].trim());
-  if (image) return renderFigure(image, resolveImage);
-  if (BULLET.test(lines[0])) return renderList("ul", lines, BULLET);
-  if (NUMBER.test(lines[0])) return renderList("ol", lines, NUMBER);
-  if (lines[0].startsWith(">")) {
-    const quote = lines.map((l) => l.replace(/^>\s?/, "")).join("\n");
-    return `<blockquote><p>${renderInline(quote)}</p></blockquote>`;
+// A list runs over its items and their indented continuation lines; a blank
+// line ends it unless another item of the same kind follows.
+function listEnd(lines, start, marker) {
+  let i = start + 1;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (marker.test(line) || /^\s+\S/.test(line)) i++;
+    else if (line.trim() === "" && marker.test(lines[i + 1] ?? "")) i++;
+    else break;
   }
-  return `<p>${renderInline(lines.join("\n"))}</p>`;
+  return i;
 }
 
-// A line that doesn't start with the marker continues the item above it.
-function renderList(tag, lines, marker) {
+function renderList(lines, marker) {
   const items = [];
   for (const line of lines) {
-    if (marker.test(line)) items.push(line.replace(marker, ""));
-    else items[items.length - 1] += `\n${line.trim()}`;
+    if (line.trim() === "") continue;
+    if (marker.test(line)) {
+      items.push(line.replace(marker, ""));
+    } else if (BULLET.test(line.trim()) || NUMBER.test(line.trim())) {
+      throw new Error(`nested lists aren't supported: "${line.trim()}"`);
+    } else {
+      items[items.length - 1] += `\n${line.trim()}`;
+    }
   }
   const rendered = items.map((item) => `<li>${renderInline(item)}</li>`).join("\n");
-  return `<${tag}>\n${rendered}\n</${tag}>`;
+  if (marker === BULLET) return `<ul>\n${rendered}\n</ul>`;
+  const first = Number(NUMBER.exec(lines[0])[1]);
+  return `<ol${first === 1 ? "" : ` start="${first}"`}>\n${rendered}\n</ol>`;
 }
 
 function renderFigure([, alt, path, caption], resolveImage) {
@@ -110,18 +155,29 @@ function renderFigure([, alt, path, caption], resolveImage) {
   return `<figure>\n${img}${figcaption}\n</figure>`;
 }
 
-// Inline code is pulled out first so nothing inside it is treated as Markdown.
+// Code spans and link tags are held aside so emphasis can't reach into them.
 function renderInline(text) {
-  const code = [];
+  const held = [];
+  const hold = (html) => `\u0000${held.push(html) - 1}\u0000`;
   return escapeHtml(text)
-    .replace(/`([^`]+)`/g, (_, content) => `\u0000${code.push(content) - 1}\u0000`)
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
-      checkUrl(url);
-      return `<a href="${url}">${label}</a>`;
+    .replace(/`([^`]+)`/g, (_, code) => hold(`<code>${code}</code>`))
+    .replace(/!\[[^\]]*\]\([^)]*\)?/g, (image) => {
+      throw new Error(
+        `image "${image}" must be on a line of its own, with spaces in its path written as %20`,
+      );
     })
-    .replace(/\*\*(.+?)\*\*/gs, "<strong>$1</strong>")
-    .replace(/\*(.+?)\*/gs, "<em>$1</em>")
-    .replace(/\u0000(\d+)\u0000/g, (_, n) => `<code>${code[Number(n)]}</code>`);
+    .replace(LINK, (_, label, url) => `${hold(`<a href="${linkHref(url)}">`)}${label}${hold("</a>")}`)
+    .replace(/\*\*\*(?!\s)(.+?)(?<!\s)\*\*\*/gs, "<strong><em>$1</em></strong>")
+    .replace(/\*\*(?!\s)(.+?)(?<!\s)\*\*/gs, "<strong>$1</strong>")
+    .replace(/\*(?!\s)(.+?)(?<!\s)\*/gs, "<em>$1</em>")
+    .replace(/\u0000(\d+)\u0000/g, (_, n) => held[Number(n)]);
+}
+
+// Another post linked as `other-post.md` previews in an editor; on the site it lives at /blog/other-post/.
+function linkHref(url) {
+  checkUrl(url);
+  const post = /^(?:\.\/)?([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/.exec(url);
+  return post ? `/blog/${post[1]}/` : url;
 }
 
 function checkUrl(url) {

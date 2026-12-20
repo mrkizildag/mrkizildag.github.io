@@ -21,19 +21,19 @@ const postsDir = join(blogDir, "posts");
 
 // Images sit in blog/posts/ and are written relative to the post file, so
 // editors preview them; on the site they are served from /blog/posts/.
-function resolveImage(path, file) {
+function resolveImage(path) {
   if (/^https?:/.test(path)) return { src: path };
-  const relative = normalize(path);
+  const relative = normalize(decodeURIComponent(path));
   if (relative.startsWith("..") || relative.startsWith("/")) {
-    throw new Error(`${file}: image "${path}" must be inside blog/posts/`);
+    throw new Error(`image "${path}" must be inside blog/posts/`);
   }
   let bytes;
   try {
     bytes = readFileSync(join(postsDir, relative));
   } catch (error) {
-    throw new Error(`${file}: image "${path}" not found in blog/posts/`, { cause: error });
+    throw new Error(`image "${path}" not found in blog/posts/`, { cause: error });
   }
-  return { src: `/blog/posts/${relative}`, ...imageSize(bytes) };
+  return { src: `/blog/posts/${path}`, ...imageSize(bytes) };
 }
 
 // Width and height let the browser reserve the image's space before it loads.
@@ -89,10 +89,11 @@ const posts = await Promise.all(
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
         throw new Error(`${file}: name posts in lowercase words joined by dashes, like my-post.md`);
       }
+      if (slug === "posts") throw new Error(`${file}: /blog/posts/ holds the images; pick another name`);
       const post = parsePost(await readFile(join(postsDir, file), "utf8"), file);
       let body;
       try {
-        body = renderMarkdown(post.body, { resolveImage: (path) => resolveImage(path, file) });
+        body = renderMarkdown(post.body, { resolveImage });
       } catch (error) {
         throw new Error(`${file}: ${error.message}`, { cause: error });
       }
