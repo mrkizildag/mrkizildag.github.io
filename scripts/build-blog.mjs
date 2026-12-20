@@ -23,7 +23,12 @@ const postsDir = join(blogDir, "posts");
 // editors preview them; on the site they are served from /blog/posts/.
 function resolveImage(path) {
   if (/^https?:/.test(path)) return { src: path };
-  const relative = normalize(decodeURIComponent(path));
+  let relative;
+  try {
+    relative = normalize(decodeURIComponent(path));
+  } catch (error) {
+    throw new Error(`image "${path}" has a "%" that isn't part of an escape like %20`, { cause: error });
+  }
   if (relative.startsWith("..") || relative.startsWith("/")) {
     throw new Error(`image "${path}" must be inside blog/posts/`);
   }
@@ -81,24 +86,26 @@ const [listTemplate, postTemplate, sitemap, files] = await Promise.all([
   readdir(postsDir),
 ]);
 
+const postFiles = files.filter((file) => file.endsWith(".md"));
+const postNames = new Set(postFiles.map((file) => basename(file, ".md")));
+const isPost = (name) => postNames.has(name);
+
 const posts = await Promise.all(
-  files
-    .filter((file) => file.endsWith(".md"))
-    .map(async (file) => {
-      const slug = basename(file, ".md");
-      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
-        throw new Error(`${file}: name posts in lowercase words joined by dashes, like my-post.md`);
-      }
-      if (slug === "posts") throw new Error(`${file}: /blog/posts/ holds the images; pick another name`);
-      const post = parsePost(await readFile(join(postsDir, file), "utf8"), file);
-      let body;
-      try {
-        body = renderMarkdown(post.body, { resolveImage });
-      } catch (error) {
-        throw new Error(`${file}: ${error.message}`, { cause: error });
-      }
-      return { ...post, slug, body };
-    }),
+  postFiles.map(async (file) => {
+    const slug = basename(file, ".md");
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
+      throw new Error(`${file}: name posts in lowercase words joined by dashes, like my-post.md`);
+    }
+    if (slug === "posts") throw new Error(`${file}: /blog/posts/ holds the images; pick another name`);
+    const post = parsePost(await readFile(join(postsDir, file), "utf8"), file);
+    let body;
+    try {
+      body = renderMarkdown(post.body, { resolveImage, isPost });
+    } catch (error) {
+      throw new Error(`${file}: ${error.message}`, { cause: error });
+    }
+    return { ...post, slug, body };
+  }),
 );
 const newestFirst = posts.toSorted((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 

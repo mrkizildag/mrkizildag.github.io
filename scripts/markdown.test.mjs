@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parsePost, renderMarkdown } from "./markdown.mjs";
 
-const noImages = { resolveImage: (src) => ({ src }) };
+const noImages = { resolveImage: (src) => ({ src }), isPost: (name) => name === "other-post" };
 
 test("parsePost reads the header and returns the body after it", () => {
   const post = parsePost("---\ntitle: Hi\ndate: 2026-12-20\ndescription: A post.\n---\n\nBody.\n", "hi.md");
@@ -37,6 +37,7 @@ test("renders a list, continuing an item on lines without a marker", () => {
 
 test("renders an image on its own line as a figure with its title as caption", () => {
   const html = renderMarkdown('![Alt "x"](pic.png "See [this](https://y.com).")', {
+    ...noImages,
     resolveImage: (src) => ({ src: `/blog/posts/${src}`, width: 10, height: 5 }),
   });
   assert.equal(
@@ -62,20 +63,31 @@ test("starts a list on the line after a paragraph line", () => {
   assert.equal(renderMarkdown("Steps:\n- one\n- two", noImages), "<p>Steps:</p>\n\n<ul>\n<li>one</li>\n<li>two</li>\n</ul>");
 });
 
-test("ends a list at an unindented line without a marker", () => {
-  assert.equal(renderMarkdown("- a\n- b\nAfter the list.", noImages), "<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n\n<p>After the list.</p>");
+test("joins an unindented wrapped line to its list item", () => {
+  assert.equal(renderMarkdown("- first item that wraps\nonto the next line\n- b", noImages), "<ul>\n<li>first item that wraps\nonto the next line</li>\n<li>b</li>\n</ul>");
+});
+
+test("keeps a wrapped line starting with '- ' in its paragraph", () => {
+  assert.equal(renderMarkdown("I built it in a day\n- and it worked", noImages), "<p>I built it in a day\n- and it worked</p>");
+});
+
+test("keeps a wrapped '1990. ' line inside a bullet item", () => {
+  assert.equal(renderMarkdown("- I was born in\n  1990. Fine year.", noImages), "<ul>\n<li>I was born in\n1990. Fine year.</li>\n</ul>");
+});
+
+test("renders an indented list as a list", () => {
+  assert.equal(renderMarkdown("  - a\n  - b", noImages), "<ul>\n<li>a</li>\n<li>b</li>\n</ul>");
 });
 
 test("keeps a hard-wrapped line starting with a number in the paragraph", () => {
   assert.equal(renderMarkdown("It was the best\n2026. Really.", noImages), "<p>It was the best\n2026. Really.</p>");
 });
 
-test("keeps numbered items in one list across blank lines and keeps the first number", () => {
-  assert.equal(renderMarkdown("3. three\n\n4. four", noImages), '<ol start="3">\n<li>three</li>\n<li>four</li>\n</ol>');
-});
-
-test("rejects nested lists instead of flattening them", () => {
-  assert.throws(() => renderMarkdown("- a\n  - b", noImages), /nested lists/);
+test("numbers a list from its first item, also after a blank line", () => {
+  assert.equal(
+    renderMarkdown("1. one\n\n2. two", noImages),
+    '<ol>\n<li>one</li>\n</ol>\n\n<ol start="2">\n<li>two</li>\n</ol>',
+  );
 });
 
 test("keeps balanced parentheses in a link URL", () => {
@@ -108,13 +120,29 @@ test("rejects an image inside a sentence", () => {
   assert.throws(() => renderMarkdown("See ![a](p.png) here.", noImages), /line of its own/);
 });
 
-test("links another post's .md file to its page", () => {
-  assert.equal(renderMarkdown("[other](other-post.md)", noImages), '<p><a href="/blog/other-post/">other</a></p>');
+test("links another post's .md file to its page, keeping a #part", () => {
+  assert.equal(
+    renderMarkdown("[other](other-post.md) and [part](other-post.md#part)", noImages),
+    '<p><a href="/blog/other-post/">other</a> and <a href="/blog/other-post/#part">part</a></p>',
+  );
+});
+
+test("rejects a link to a post that doesn't exist", () => {
+  assert.throws(() => renderMarkdown("[x](typo-post.md)", noImages), /doesn't exist/);
+});
+
+test("treats '!' glued to a link as text, not an image", () => {
+  assert.equal(renderMarkdown("Wow![docs](https://x.com)", noImages), '<p>Wow!<a href="https://x.com">docs</a></p>');
 });
 
 test("parsePost rejects a date that doesn't exist", () => {
   const source = "---\ntitle: Hi\ndate: 2026-02-31\ndescription: A post.\n---\n";
   assert.throws(() => parsePost(source, "hi.md"), /not a real/);
+});
+
+test("parsePost keeps quotes that aren't wrapping the whole value", () => {
+  const source = "---\ntitle: 'a' and 'b'\ndate: 2026-12-20\ndescription: A post.\n---\n";
+  assert.equal(parsePost(source, "hi.md").title, "'a' and 'b'");
 });
 
 test("parsePost strips quotes, a BOM and blank header lines", () => {

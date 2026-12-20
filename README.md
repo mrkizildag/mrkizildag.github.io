@@ -39,8 +39,8 @@ description: One sentence for the blog list and search results.
 
 The list is sorted by `date`, newest first. Line breaks inside a paragraph
 don't matter; a blank line starts a new one. The body supports `##`/`###`
-headings, `-` and `1.` lists (indent a line to continue an item; no nested
-lists), `**bold**`, `*italic*`, `` `code` ``, fenced code blocks, `>` quotes,
+headings, `-` and `1.` lists (after a blank line, or right after a line
+ending in `:`; a wrapped line continues its item; no nested lists), `**bold**`, `*italic*`, `` `code` ``, fenced code blocks, `>` quotes,
 `[links](https://…)`, and `[links](other-post.md)` to other posts. An image goes
 on its own line, its path relative to `blog/posts/` with spaces written as `%20`,
 and an optional caption as its title: `![Alt text](my-post/photo.png "Caption")`.
